@@ -1,71 +1,51 @@
-# SMS-Spam-Detector-Logic
-Here is a classic, high-impact, yet simple project: SMS Spam &amp; Scam Detector.  It solves a very real problem—filtering out those annoying "You won a lottery!" or "IRS Tax Alert" text messages. It uses Natural Language Processing (NLP) but relies on Scikit-Learn (Simple Machine Learning) instead of complex Deep Learning.
-SMS Spam & Scam Detector
+# SMS Spam & Scam Detector
 
-A Machine Learning project using Python, Scikit-Learn, and Natural Language Processing (NLP) to classify text messages as legitimate ("Ham") or malicious ("Spam").
+A lightweight NLP-based SMS spam classifier built with **Python** and **Scikit-Learn**, using **TF-IDF vectorization** and **Multinomial Naive Bayes** to classify messages as legitimate (**Ham**) or malicious (**Spam**).
 
-📌 Overview
+## Features
 
-Unsolicited spam messages are not just annoying—they are a security risk (phishing, smishing). This project builds a binary classifier that takes raw text input and predicts whether the message is safe or spam.
+- **Text Preprocessing:** Strips punctuation and normalizes case before vectorization.
+- **TF-IDF + Naive Bayes Pipeline:** Combines `TfidfVectorizer(stop_words='english')` with `MultinomialNB()` in a single `scikit-learn` pipeline.
+- **Model Evaluation:** Splits data into train/test sets (`80/20`) and prints accuracy along with a full precision/recall/F1 classification report.
+- **Interactive CLI:** Real-time prompt to test custom SMS messages with confidence scores.
+- **Zero External Dataset Setup Required:** Ships with an embedded sample dataset so it runs out of the box (and can easily be swapped for a CSV such as the UCI SMS Spam Collection).
 
-It utilizes the Naive Bayes algorithm, which is highly effective for text classification tasks due to its probabilistic approach to word frequencies.
+## Tech Stack
 
-🛠 Tech Stack
+- **Language:** Python 3.x
+- **Libraries:** `pandas`, `scikit-learn`
 
-Language: Python 3.x
+## Getting Started
 
-Libraries: * pandas (Data manipulation)
+1. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-scikit-learn (Machine Learning & Vectorization)
+2. **Run the detector:**
+   ```bash
+   python "SMS Spam detector Logic.py"
+   ```
 
-numpy (Numerical operations)
+3. **Test messages interactively** at the prompt (type `exit` to quit).
 
-🚀 Installation
+## How It Works
 
-Ensure you have Python installed.
+1. **Preprocessing (`clean_text`):** Removes punctuation (`string.punctuation`) and converts text to lowercase.
+2. **Vectorization (`TfidfVectorizer`):** Converts cleaned messages into TF-IDF feature vectors while filtering English stop words.
+3. **Classification (`MultinomialNB`):** Predicts whether each message is `spam` or `ham` and returns class probabilities via `predict_proba`.
 
-Install the required dependencies via pip:
+## Example Output
 
-pip install pandas scikit-learn
+```text
+--------------------------------------------------
+🤖 SMS SPAM DETECTOR READY
+Type a message to check if it's Spam or Ham. (Type 'exit' to quit)
+--------------------------------------------------
 
+Enter SMS: Congratulations! You've won a $500 Amazon Gift Card. Click link to claim now.
+🚨 RESULT: SPAM (Confidence: 91.24%)
 
-🏃‍♂️ How to Run
-
-Download spam_detector.py.
-
-Run the script in your terminal:
-
-python spam_detector.py
-
-
-The script will:
-
-Load the dataset.
-
-Train the model using a TF-IDF + Naive Bayes pipeline.
-
-Output the accuracy of the model.
-
-Enter an Interactive Mode where you can type sentences to test the detector in real-time.
-
-🧠 How It Works
-
-Preprocessing: The text is cleaned (punctuation removed, lowercased).
-
-Vectorization: We use TfidfVectorizer. This converts text into numbers. It doesn't just count words; it weighs them. Rare words (that might identify spam) get higher weights than common words (like "the" or "and").
-
-Classification: MultinomialNB (Naive Bayes) calculates the probability that a given set of words belongs to the "Spam" category versus the "Ham" category.
-
-📂 Dataset
-
-The script currently includes a embedded mock dataset for immediate execution and demonstration.
-
-To use this for production or deeper research, download the UCI SMS Spam Collection Dataset (a CSV of 5,574 messages), place it in the project folder, and uncomment the loading lines in the script.
-
-📝 Example Output
-
-Enter SMS: You have won a $1000 gift card! Click here.
-🚨 RESULT: SPAM (Confidence: 98.45%)
-
-Enter SMS: Hey, are we still going to the movies tonight?
-✅ RESULT: HAM (Legitimate) (Confidence: 99.10%)
+Enter SMS: Hey, are we still on for dinner tonight?
+✅ RESULT: HAM (Legitimate) (Confidence: 87.65%)
+```

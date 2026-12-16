@@ -1,20 +1,19 @@
-import pandas as pd
 import string
-from sklearn.model_selection import train_test_split
+import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics import accuracy_score, classification_report
+from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
-from sklearn.metrics import accuracy_score, classification_report
 
 # ---------------------------------------------------------
 # 1. DATA PREPARATION
 # ---------------------------------------------------------
-# NOTE: In a real production scenario, you would load a CSV file here.
-# Example: df = pd.read_csv('spam.csv', encoding='latin-1')
-# For this standalone script, we will use a representative internal dataset
-# to ensure the code runs immediately without external dependencies.
+# NOTE: In a production setup, load a larger CSV dataset here:
+# df = pd.read_csv("spam.csv", encoding="latin-1")
+# This standalone script includes an embedded sample dataset so it runs immediately.
 
-data = [
+SAMPLE_DATA = [
     # SPAM SAMPLES
     {"text": "Free entry in 2 a wkly comp to win FA Cup final tkts 21st May 2005.", "label": "spam"},
     {"text": "URGENT! You have won a 1 week FREE membership in our £100,000 Prize Jackpot!", "label": "spam"},
@@ -24,7 +23,7 @@ data = [
     {"text": "XXXMobileMovieClub: To use your credit, click the WAP link in the next txt message or click here>> http://wap. xxxmobilemovieclub.com?n=QJKGGHJJGCBL", "label": "spam"},
     {"text": "Congratulations! You've won a $500 Amazon Gift Card. Click link to claim now.", "label": "spam"},
     {"text": "IRS Alert: You have unpaid taxes. Call immediately or face legal action.", "label": "spam"},
-    
+
     # HAM (LEGITIMATE) SAMPLES
     {"text": "I've been searching for the right words to thank you for this breather. I promise i wont take your help for granted and will fulfil my promise. You have been wonderful and a blessing at all times.", "label": "ham"},
     {"text": "Nah I don't think he goes to usf, he lives around here though", "label": "ham"},
@@ -35,90 +34,84 @@ data = [
     {"text": "Hey, are we still on for dinner tonight?", "label": "ham"},
     {"text": "Can you send me the report by 5 PM?", "label": "ham"},
     {"text": "Mom called, she wants to know if you're coming for Thanksgiving.", "label": "ham"},
-    {"text": "Meeting rescheduled to tomorrow morning at 10.", "label": "ham"}
+    {"text": "Meeting rescheduled to tomorrow morning at 10.", "label": "ham"},
 ]
 
-# Convert to DataFrame
-df = pd.DataFrame(data)
 
-print(f"Loaded dataset with {len(df)} messages.")
-print(df.head())
-print("-" * 50)
+def clean_text(text: str) -> str:
+    """Remove punctuation and lowercase text for vectorization."""
+    no_punct = "".join(char for char in text if char not in string.punctuation)
+    return no_punct.lower()
 
-# ---------------------------------------------------------
-# 2. PREPROCESSING FUNCTION
-# ---------------------------------------------------------
-def clean_text(text):
-    """
-    Basic text cleaning:
-    1. Removes punctuation
-    2. Converts to lowercase
-    """
-    # Remove punctuation
-    text = "".join([char for char in text if char not in string.punctuation])
-    # Lowercase
-    return text.lower()
 
-# Apply cleaning
-df['cleaned_text'] = df['text'].apply(clean_text)
+def build_and_train_model(df: pd.DataFrame) -> Pipeline:
+    """Train and evaluate the TF-IDF + Multinomial Naive Bayes pipeline."""
+    df = df.copy()
+    df["cleaned_text"] = df["text"].apply(clean_text)
 
-# ---------------------------------------------------------
-# 3. MODEL PIPELINE & TRAINING
-# ---------------------------------------------------------
-# Split data into training and testing sets
-X_train, X_test, y_train, y_test = train_test_split(
-    df['cleaned_text'], 
-    df['label'], 
-    test_size=0.2, 
-    random_state=42
-)
+    X_train, X_test, y_train, y_test = train_test_split(
+        df["cleaned_text"],
+        df["label"],
+        test_size=0.2,
+        random_state=42,
+    )
 
-# We use a Pipeline to streamline the process:
-# 1. TfidfVectorizer: Converts text to numerical vectors (Frequency - Inverse Document Frequency)
-# 2. MultinomialNB: The Naive Bayes classifier (great for text counts)
-pipeline = Pipeline([
-    ('tfidf', TfidfVectorizer(stop_words='english')),
-    ('classifier', MultinomialNB())
-])
+    pipeline = Pipeline([
+        ("tfidf", TfidfVectorizer(stop_words="english")),
+        ("classifier", MultinomialNB()),
+    ])
 
-print("Training model...")
-pipeline.fit(X_train, y_train)
+    print("Training model...")
+    pipeline.fit(X_train, y_train)
 
-# ---------------------------------------------------------
-# 4. EVALUATION
-# ---------------------------------------------------------
-predictions = pipeline.predict(X_test)
-accuracy = accuracy_score(y_test, predictions)
+    predictions = pipeline.predict(X_test)
+    accuracy = accuracy_score(y_test, predictions)
 
-print(f"\nModel Accuracy on Test Set: {accuracy * 100:.2f}%")
-print("\nClassification Report:")
-print(classification_report(y_test, predictions))
+    print(f"\nModel Accuracy on Test Set: {accuracy * 100:.2f}%")
+    print("\nClassification Report:")
+    print(classification_report(y_test, predictions, zero_division=0))
+    return pipeline
 
-# ---------------------------------------------------------
-# 5. LIVE PREDICTION INTERFACE
-# ---------------------------------------------------------
-def predict_sms(message):
+
+def predict_sms(pipeline: Pipeline, message: str) -> tuple[str, float]:
+    """Predict whether a single SMS is spam or ham and return confidence (%)."""
     cleaned = clean_text(message)
     prediction = pipeline.predict([cleaned])[0]
-    # Get probability/confidence
     proba = pipeline.predict_proba([cleaned])[0]
-    max_proba = max(proba) * 100
-    
-    return prediction, max_proba
+    return prediction, float(max(proba) * 100)
 
-print("-" * 50)
-print("🤖 SMS SPAM DETECTOR READY")
-print("Type a message to check if it's Spam or Ham. (Type 'exit' to quit)")
-print("-" * 50)
 
-while True:
-    user_input = input("\nEnter SMS: ")
-    if user_input.lower() == 'exit':
-        break
-    
-    label, confidence = predict_sms(user_input)
-    
-    if label == 'spam':
-        print(f"🚨 RESULT: SPAM (Confidence: {confidence:.2f}%)")
-    else:
-        print(f"✅ RESULT: HAM (Legitimate) (Confidence: {confidence:.2f}%)")
+def main() -> None:
+    df = pd.DataFrame(SAMPLE_DATA)
+    print(f"Loaded dataset with {len(df)} messages.")
+    print(df.head())
+    print("-" * 50)
+
+    pipeline = build_and_train_model(df)
+
+    print("-" * 50)
+    print("🤖 SMS SPAM DETECTOR READY")
+    print("Type a message to check if it's Spam or Ham. (Type 'exit' to quit)")
+    print("-" * 50)
+
+    while True:
+        try:
+            user_input = input("\nEnter SMS: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\nExiting SMS Spam Detector.")
+            break
+
+        if not user_input:
+            continue
+        if user_input.lower() == "exit":
+            break
+
+        label, confidence = predict_sms(pipeline, user_input)
+        if label == "spam":
+            print(f"🚨 RESULT: SPAM (Confidence: {confidence:.2f}%)")
+        else:
+            print(f"✅ RESULT: HAM (Legitimate) (Confidence: {confidence:.2f}%)")
+
+
+if __name__ == "__main__":
+    main()
